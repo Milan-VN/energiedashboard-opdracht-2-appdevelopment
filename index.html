@@ -6,54 +6,134 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Energiedashboard</title>
 
-    <!-- PWA -->
+  <!-- PWA -->
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#0f766e">
 
-  
+  <!-- iOS -->
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+
   <link rel="stylesheet" href="style.css">
-  <!-- defer: script draait pas als de hele HTML geladen is -->
-  <script src="app.js" defer></script>
 </head>
 <body>
- <header class="topbar">
+  <header class="topbar">
     <h1>⚡ Energiedashboard</h1>
-    <button id="installBtn" class="btn-klein" hidden>📲 Installeren</button>
-    <span id="status" class="badge">offline</span>
+    <div class="topbar-rechts">
+      <button id="installBtn" class="btn-klein" hidden>📲 Installeren</button>
+      <span id="status" class="badge">offline</span>
+    </div>
   </header>
 
   <!-- Uitleg voor iPhone (wordt getoond door app.js) -->
   <p id="iosTip" class="tip" hidden>📲 Installeren op iPhone: tik op Deel → Zet op beginscherm</p>
 
-  <main class="grid">
-    <!-- Actueel verbruik van de woning -->
-    <section class="card">
-      <h2>Verbruik</h2>
-      <p class="value"><span id="verbruik">--</span> W</p>
+  <main>
+    <!-- ========== VIEW 1: DASHBOARD ========== -->
+    <section id="dashboard" class="view">
+      <div class="view-kop">
+        <h2 class="view-titel">Live</h2>
+        <!-- MQTT-verbindingsstatus: klassen .ok / .nok -->
+        <span id="mqttStatus" class="badge mqtt">MQTT: verbinden…</span>
+      </div>
+
+      <!-- Waarschuwing hoog verbruik (hidden weghalen om te tonen) -->
+      <div id="waarschuwing" class="waarschuwing" role="alert" hidden>
+        ⚠️ Hoog verbruik: <strong><span id="waarschuwingWaarde">--</span> W</strong>
+      </div>
+
+      <!-- Leeg/laden-toestand: zolang er nog geen sensordata binnen is -->
+      <p id="dashboardMelding" class="melding">⏳ Wachten op sensordata…</p>
+
+      <div class="grid">
+        <!-- Actueel verbruik van de woning (krijgt klasse .alarm bij hoog verbruik) -->
+        <section class="card" id="verbruikKaart">
+          <h3>Verbruik</h3>
+          <p class="value"><span id="verbruik">--</span> W</p>
+        </section>
+
+        <!-- Opbrengst van de zonnepanelen -->
+        <section class="card">
+          <h3>Zonnepanelen</h3>
+          <p class="value"><span id="opbrengst">--</span> W</p>
+        </section>
+
+        <!-- Netto = verbruik − opbrengst (klasse .terugleveren / .afnemen) -->
+        <section class="card" id="netKaart">
+          <h3>Netto (stroomnet)</h3>
+          <p class="value"><span id="netvermogen">--</span> W</p>
+          <p id="richting" class="richting">--</p>
+        </section>
+
+        <!-- Totaal verbruik van vandaag -->
+        <section class="card">
+          <h3>Dagtotaal</h3>
+          <p class="value"><span id="dagtotaal">--</span> kWh</p>
+        </section>
+
+        <!-- Kost vandaag = dagtotaal × prijs per kWh -->
+        <section class="card">
+          <h3>Kost vandaag</h3>
+          <p class="value">€ <span id="kost">--</span></p>
+          <p class="sub">aan € <span id="prijsInfo">--</span> / kWh</p>
+        </section>
+
+        <!-- Commando: slimme stekker aan/uit -->
+        <section class="card" id="stekkerKaart">
+          <h3>Slimme stekker</h3>
+          <p class="stekker-status">Status: <strong id="stekkerStatus">onbekend</strong></p>
+          <button id="stekkerBtn" class="btn" disabled>Stekker aan</button>
+        </section>
+      </div>
+
+      <p class="voet">Laatste update: <span id="tijd">--</span></p>
     </section>
 
-    <!-- Opbrengst van de zonnepanelen -->
-    <section class="card">
-      <h2>Zonnepanelen</h2>
-      <p class="value"><span id="opbrengst">--</span> W</p>
+    <!-- ========== VIEW 2: HISTORIEK ========== -->
+    <section id="historiek" class="view" hidden>
+      <div class="view-kop">
+        <h2 class="view-titel">Historiek</h2>
+        <span class="sub">laatste 20 metingen · live</span>
+      </div>
+
+      <!-- Hier komen de <li>'s: laden / leeg / fout (class="melding") of metingen -->
+      <ul id="metingenLijst" class="lijst"></ul>
     </section>
 
-    <!-- Totaal verbruik van vandaag -->
-    <section class="card">
-      <h2>Dagtotaal</h2>
-      <p class="value"><span id="dagtotaal">--</span> kWh</p>
-    </section>
+    <!-- ========== VIEW 3: INSTELLINGEN ========== -->
+    <section id="instellingen" class="view" hidden>
+      <div class="view-kop">
+        <h2 class="view-titel">Instellingen</h2>
+      </div>
 
-    <!-- Teruglevering of afname van het net -->
-    <section class="card" id="netKaart">
-      <h2>Stroomnet</h2>
-      <p class="value"><span id="netvermogen">--</span> W</p>
-      <p id="richting" class="richting">--</p>
+      <div id="instellingenForm" class="formulier">
+        <label for="naamInput">MQTT-naam</label>
+        <input id="naamInput" type="text" placeholder="bv. milan" autocomplete="off">
+        <small>Topics: vives/iot/&lt;naam&gt;/…</small>
+
+        <label for="prijsInput">Prijs per kWh (€)</label>
+        <input id="prijsInput" type="number" step="0.01" min="0" placeholder="bv. 0.35" inputmode="decimal">
+
+        <label for="grensInput">Waarschuwing vanaf (W)</label>
+        <input id="grensInput" type="number" step="100" min="0" placeholder="bv. 3000" inputmode="numeric">
+
+        <button id="bewaarBtn" class="btn">Bewaren</button>
+      </div>
     </section>
   </main>
 
-  <footer class="voet">
-    Laatste update: <span id="tijd">--</span>
-  </footer>
+  <!-- ========== ONDERSTE NAVIGATIE (hash-routing) ========== -->
+  <nav class="bottom-nav">
+    <a href="#dashboard"    data-view="dashboard">⚡<span>Dashboard</span></a>
+    <a href="#historiek"    data-view="historiek">📈<span>Historiek</span></a>
+    <a href="#instellingen" data-view="instellingen">⚙️<span>Instellingen</span></a>
+  </nav>
+
+  <!-- Meldingen (succes / fout) -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

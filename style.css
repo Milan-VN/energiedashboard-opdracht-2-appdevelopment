@@ -5,20 +5,43 @@
   padding: 0;
 }
 
+:root {
+  --hoofd: #0f766e;
+  --hoofd-licht: #ccfbf1;
+  --groen: #16a34a;
+  --rood: #dc2626;
+  --oranje: #ea580c;
+  --tekst: #1e293b;
+  --grijs: #64748b;
+  --achtergrond: #f1f5f9;
+  --nav-hoogte: 64px;
+}
+
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: #f1f5f9;
-  color: #1e293b;
+  background: var(--achtergrond);
+  color: var(--tekst);
   min-height: 100vh;
+  /* ruimte zodat de onderste navigatie niets bedekt */
+  padding-bottom: calc(var(--nav-hoogte) + env(safe-area-inset-bottom));
+}
+
+/* hidden moet altijd winnen van display hieronder */
+[hidden] {
+  display: none !important;
 }
 
 /* ===== Bovenbalk ===== */
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
   padding: 1rem;
-  background: #0f766e;
+  background: var(--hoofd);
   color: #fff;
 }
 
@@ -26,15 +49,69 @@ body {
   font-size: 1.25rem;
 }
 
+.topbar-rechts {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Smalle telefoons: titel kleiner, knop en badge mogen naar een tweede regel */
+@media (max-width: 420px) {
+  .topbar {
+    flex-wrap: wrap;
+  }
+  .topbar h1 {
+    font-size: 1.05rem;
+  }
+  .topbar .btn-klein {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* ===== Badges (online/offline en MQTT) ===== */
 .badge {
+  display: inline-block;
   padding: 0.25rem 0.75rem;
   border-radius: 999px;
   font-size: 0.8rem;
-  background: #dc2626; /* rood = offline */
+  color: #fff;
+  background: var(--rood); /* rood = offline */
+  white-space: nowrap;
 }
 
 .badge.online {
-  background: #16a34a; /* groen = online */
+  background: var(--groen);
+}
+
+/* MQTT-status: grijs = verbinden, groen = verbonden, rood = fout/offline */
+.badge.mqtt     { background: var(--grijs); }
+.badge.mqtt.ok  { background: var(--groen); }
+.badge.mqtt.nok { background: var(--rood); }
+
+/* ===== Views ===== */
+.view {
+  padding: 1rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.view-kop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.view-titel {
+  font-size: 1.3rem;
+}
+
+.sub {
+  font-size: 0.85rem;
+  color: var(--grijs);
 }
 
 /* ===== Raster: mobile first = één kolom ===== */
@@ -42,20 +119,19 @@ body {
   display: grid;
   grid-template-columns: 1fr;
   gap: 1rem;
-  padding: 1rem;
 }
 
-/* Vanaf 700px: meerdere kolommen */
+/* Vanaf 700px: twee kolommen */
 @media (min-width: 700px) {
   .grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-/* Vanaf 1000px: alle kaarten naast elkaar */
+/* Vanaf 1000px: drie kolommen */
 @media (min-width: 1000px) {
   .grid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
@@ -65,14 +141,15 @@ body {
   border-radius: 12px;
   padding: 1.25rem;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-  border-top: 4px solid #0f766e;
+  border-top: 4px solid var(--hoofd);
+  transition: border-color 0.2s, background 0.2s;
 }
 
-.card h2 {
+.card h3 {
   font-size: 0.9rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #64748b;
+  color: var(--grijs);
   margin-bottom: 0.5rem;
 }
 
@@ -86,52 +163,274 @@ body {
   font-weight: 600;
 }
 
-/* Kleur van de netkaart: groen bij teruglevering, oranje bij afname */
-.card.terugleveren {
-  border-top-color: #16a34a;
+/* Netkaart: groen bij teruglevering, oranje bij afname */
+.card.terugleveren                { border-top-color: var(--groen); }
+.card.terugleveren .richting      { color: var(--groen); }
+.card.afnemen                     { border-top-color: var(--oranje); }
+.card.afnemen .richting           { color: var(--oranje); }
+
+/* Verbruikkaart bij hoog verbruik */
+.card.alarm {
+  border-top-color: var(--rood);
+  background: #fef2f2;
 }
-.card.terugleveren .richting {
-  color: #16a34a;
+.card.alarm .value {
+  color: var(--rood);
 }
 
-.card.afnemen {
-  border-top-color: #ea580c;
+/* Stekkerkaart */
+.stekker-status {
+  margin-bottom: 0.75rem;
 }
-.card.afnemen .richting {
-  color: #ea580c;
-}
-
-/* ===== Voettekst ===== */
-.voet {
-  text-align: center;
-  font-size: 0.8rem;
-  color: #64748b;
-  padding: 1rem;
+.card.stekker-aan {
+  border-top-color: var(--groen);
 }
 
+/* ===== Waarschuwing ===== */
+.waarschuwing {
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  background: #fee2e2;
+  color: #991b1b;
+  border-left: 5px solid var(--rood);
+  font-weight: 600;
+  animation: pulseer 1.5s ease-in-out infinite;
+}
 
-/* ===== Installatieknop ===== */
+@keyframes pulseer {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.75; }
+}
+
+/* ===== Knoppen ===== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;          /* goed aantikbaar op een telefoon */
+  padding: 0.6rem 1.2rem;
+  border: none;
+  border-radius: 10px;
+  background: var(--hoofd);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Laadtoestand: draaiend bolletje in de knop */
+.btn.loading::after {
+  content: "";
+  width: 1em;
+  height: 1em;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: draai 0.8s linear infinite;
+}
+
+@keyframes draai {
+  to { transform: rotate(360deg); }
+}
+
 .btn-klein {
   padding: 0.35rem 0.75rem;
   border: none;
   border-radius: 8px;
   background: #fff;
-  color: #0f766e;
+  color: var(--hoofd);
   font-weight: 600;
   cursor: pointer;
 }
+
+/* ===== Historiek-lijst ===== */
+.lijst {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.lijst li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  animation: inschuiven 0.3s ease-out;
+}
+
+.lijst li small {
+  color: var(--grijs);
+  margin-left: auto;
+}
+
+@keyframes inschuiven {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== Meldingen: laden / leeg / fout ===== */
+.melding,
+.lijst li.melding {
+  display: block;
+  text-align: center;
+  padding: 1.25rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--grijs);
+  border: 2px dashed #cbd5e1;
+  box-shadow: none;
+}
+
+.melding.fout,
+.lijst li.melding.fout {
+  color: #991b1b;
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+
+.melding .btn {
+  margin-top: 0.75rem;
+}
+
+/* ===== Instellingen-formulier ===== */
+.formulier {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-width: 420px;
+  padding: 1.25rem;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.formulier label {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+
+.formulier label:first-child {
+  margin-top: 0;
+}
+
+.formulier input {
+  min-height: 44px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 1rem;          /* 16px: voorkomt inzoomen op iPhone */
+}
+
+.formulier input:focus {
+  outline: 2px solid var(--hoofd);
+  border-color: transparent;
+}
+
+.formulier input.ongeldig {
+  border-color: var(--rood);
+  background: #fef2f2;
+}
+
+.formulier small {
+  color: var(--grijs);
+}
+
+.formulier .btn {
+  margin-top: 1.25rem;
+}
+
+/* ===== Onderste navigatie ===== */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  height: calc(var(--nav-hoogte) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #fff;
+  border-top: 1px solid #e2e8f0;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.bottom-nav a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 1.3rem;
+  text-decoration: none;
+  color: var(--grijs);
+  border-top: 3px solid transparent;
+}
+
+.bottom-nav a span {
+  font-size: 0.75rem;
+}
+
+/* Actieve tab */
+.bottom-nav a.active {
+  color: var(--hoofd);
+  border-top-color: var(--hoofd);
+  background: var(--hoofd-licht);
+  font-weight: 700;
+}
+
+/* ===== Toast ===== */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--nav-hoogte) + 20px);
+  z-index: 30;
+  transform: translateX(-50%) translateY(20px);
+  padding: 0.75rem 1.25rem;
+  border-radius: 999px;
+  color: #fff;
+  background: #334155;
+  opacity: 0;
+  transition: all 0.25s;
+  pointer-events: none;
+  max-width: 90vw;
+  text-align: center;
+}
+.toast.show   { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.succes { background: var(--groen); }
+.toast.fout   { background: var(--rood); }
 
 /* ===== Tip voor iPhone ===== */
 .tip {
   margin: 1rem 1rem 0;
   padding: 0.75rem 1rem;
   border-radius: 8px;
-  background: #ccfbf1;
-  color: #0f766e;
+  background: var(--hoofd-licht);
+  color: var(--hoofd);
   font-size: 0.9rem;
 }
 
-/* hidden moet altijd winnen van display hierboven */
-[hidden] {
-  display: none !important;
+/* ===== Voettekst ===== */
+.voet {
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--grijs);
+  padding: 1rem;
 }
